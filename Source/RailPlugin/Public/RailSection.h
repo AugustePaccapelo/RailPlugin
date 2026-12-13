@@ -34,11 +34,13 @@ struct RAILPLUGIN_API FRailPoint
 	UPROPERTY(BlueprintReadWrite)
 	TMap<ERailNodeConnection, int32> PointsId;
 	UPROPERTY(BlueprintReadWrite)
-	int32 NextPointId;
+	int32 NextPointId = -1;
 	UPROPERTY(BlueprintReadWrite)
-	int32 LeftPointId;
+	int32 LeftPointId = -1;
 	UPROPERTY(BlueprintReadWrite)
-	int32 RightPointId;
+	int32 RightPointId = -1;
+	UPROPERTY(BlueprintReadWrite)
+	int32 BeforePointId = -1;
 	
 	UPROPERTY(BlueprintReadWrite)
 	TObjectPtr<ARailSection> SectionOwner;

@@ -2,7 +2,6 @@
 
 
 #include "RailSectionEditor.h"
-
 #include "RailMacro.h"
 #include "RailPointComponent.h"
 #include "Engine/SCS_Node.h"
@@ -27,6 +26,11 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 	
 	ClearAllComponents();
 	CreatePoints();
+	
+	UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS);
+	
+	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
 }
 
 void ARailSectionEditor::OnConstruction(const FTransform& Transform)
@@ -54,24 +58,79 @@ void ARailSectionEditor::UpdateComponents()
 
 void ARailSectionEditor::ClearAllComponents()
 {
-	for (URailPointComponent* Point : Points)
+	UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS);
+	
+	USimpleConstructionScript* SCS = BP->SimpleConstructionScript;
+	RP_CHECK_PTR_UOBJECT_LOG_COND(SCS, RP_RSE_SHOW_ERRORS);
+	
+	BP->Modify();
+	SCS->Modify();
+	
+	for (FRailComponentData PointData : Points)
 	{
-		RemoveSCSNode(Point);
+		RemoveSCSNode(PointData.SCSNode);
 	}
 	
 	Points.Empty();
+	
+	for (USceneComponent* PointContainer : PointsContainers)
+	{
+		RemoveSCSNode(PointContainer);
+	}
+	
+	PointsContainers.Empty();
+	
+	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
 }
 
 void ARailSectionEditor::CreatePoints()
 {
+	UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS);
+	
+	USimpleConstructionScript* SCS = BP->SimpleConstructionScript;
+	RP_CHECK_PTR_UOBJECT_LOG_COND(SCS, RP_RSE_SHOW_ERRORS);
+	
+	BP->Modify();
+	SCS->Modify();
+	
 	for (int i = 0; i < NumPoints.Num(); ++i)
 	{
+		FName ModuleName = FName(*FString::Printf(TEXT("Module_%d"), i));
+		FRailComponentData<USceneComponent> NewModuleData;
+		NewModuleData = CreateSCSNode<USceneComponent>(ModuleName, ModulesContainer);
+		USceneComponent* NewModule = NewModuleData.Component;
+		
+		if (!IsValid(NewModule))
+		{
+			RP_LOG_ERROR_COND(TEXT("Failed to create module %s."), RP_RSE_SHOW_ERRORS, *ModuleName.ToString())
+			continue;
+		}
+		
+		PointsContainers.Add(NewModule);
+		
+		//FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
+		
 		for (int j = 0; j < NumPoints[i]; ++j)
 		{
 			FName CompName = FName(*FString::Printf(TEXT("Module_%d_Point_%d"), i, j));
-			Points.Add(CreateSCSNode<URailPointComponent>(CompName, ModulesContainer));
+			
+			FRailComponentData<URailPointComponent> NewPointData;
+			NewPointData = CreateSCSNode<URailPointComponent>(CompName, NewModuleData.SCSNode);
+			URailPointComponent* NewPoint = NewPointData.Component;
+			
+			if (!IsValid(NewPoint))
+			{
+				RP_LOG_ERROR_COND(TEXT("Failed to create point %s."), RP_RSE_SHOW_ERRORS, *CompName.ToString())
+				continue;
+			}
+			
+			Points.Add(NewPointData);
 		}
 	}
+	
+	//FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
 }
 
 void ARailSectionEditor::ShowEditorNotification(const FText& Message, bool bSuccess)
@@ -96,27 +155,72 @@ void ARailSectionEditor::ShowEditorNotification(const FText& Message, bool bSucc
 }
 
 template<class NodeType>
-TObjectPtr<NodeType> ARailSectionEditor::CreateSCSNode(FName ComponentName, USceneComponent* ParentComponent)
+FRailComponentData<NodeType> ARailSectionEditor::CreateSCSNode(FName ComponentName, USceneComponent* ParentComponent)
 {
-	RP_CHECK_PTR_UOBJECT_LOG(ParentComponent, nullptr);
+	FRailComponentData<NodeType> PointData;
+	
+	RP_CHECK_PTR_UOBJECT_LOG(ParentComponent, PointData);
 	
 	UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
-	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS, nullptr);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS, PointData);
 	
 	USimpleConstructionScript* SCS = BP->SimpleConstructionScript;
-	RP_CHECK_PTR_UOBJECT_LOG_COND(SCS, RP_RSE_SHOW_ERRORS, nullptr);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(SCS, RP_RSE_SHOW_ERRORS, PointData);
 	
 	USCS_Node* NewNode = SCS->CreateNode(NodeType::StaticClass(), ComponentName);
-	RP_CHECK_PTR_UOBJECT_LOG_COND(NewNode, RP_RSE_SHOW_ERRORS, nullptr);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(NewNode, RP_RSE_SHOW_ERRORS, PointData);
+	
+	PointData.SCSNode = NewNode;
+	PointData.Component = Cast<NodeType>(NewNode->ComponentTemplate);
 	
 	BP->Modify();
 	SCS->Modify();
 	
-	NewNode->SetParent(ParentComponent);
-	SCS->AddNode(NewNode);
-	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
+	if (ParentComponent->IsDefaultSubobject())
+	{
+		NewNode->SetParent(ParentComponent);
+	}
+	else
+	{
+		USCS_Node* SCSNode = SCS->FindSCSNode(ParentComponent->GetFName());
+		RP_CHECK_PTR_UOBJECT_LOG_COND(SCSNode, RP_RSE_SHOW_ERRORS, PointData);
+		
+		NewNode->SetParent(SCSNode);
+	}
 	
-	return Cast<NodeType>(NewNode->ComponentTemplate);
+	SCS->AddNode(NewNode);
+	
+	return PointData;
+}
+
+template<class NodeType>
+FRailComponentData<NodeType> ARailSectionEditor::CreateSCSNode(FName ComponentName, USCS_Node* ParentComponent)
+{
+	FRailComponentData<NodeType> PointData;
+	
+	RP_CHECK_PTR_UOBJECT_LOG(ParentComponent, PointData);
+	
+	UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS, PointData);
+	
+	USimpleConstructionScript* SCS = BP->SimpleConstructionScript;
+	RP_CHECK_PTR_UOBJECT_LOG_COND(SCS, RP_RSE_SHOW_ERRORS, PointData);
+	
+	USCS_Node* NewNode = SCS->CreateNode(NodeType::StaticClass(), ComponentName);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(NewNode, RP_RSE_SHOW_ERRORS, PointData);
+	
+	PointData.SCSNode = NewNode;
+	PointData.Component = Cast<NodeType>(NewNode->ComponentTemplate);
+	
+	BP->Modify();
+	SCS->Modify();
+	
+	//NewNode->SetParent(ParentComponent);
+	ParentComponent->AddChildNode(NewNode);
+	
+	//SCS->AddNode(NewNode);
+	
+	return PointData;
 }
 
 void ARailSectionEditor::RemoveSCSNode(UActorComponent* ComponentToRemove) const
@@ -131,10 +235,29 @@ void ARailSectionEditor::RemoveSCSNode(UActorComponent* ComponentToRemove) const
 	
 	BP->Modify();
 	SCS->Modify();
+	
 	ComponentToRemove->Modify();
 	
 	USCS_Node* SCSNode = SCS->FindSCSNode(ComponentToRemove->GetFName());
 	RP_CHECK_PTR_UOBJECT_LOG(SCSNode);
 	
 	SCS->RemoveNode(SCSNode);
+}
+
+void ARailSectionEditor::RemoveSCSNode(USCS_Node* ComponentToRemove) const
+{
+	RP_CHECK_PTR_UOBJECT_LOG(ComponentToRemove);
+	
+	UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS);
+	
+	USimpleConstructionScript* SCS = BP->SimpleConstructionScript;
+	RP_CHECK_PTR_UOBJECT_LOG_COND(SCS, RP_RSE_SHOW_ERRORS);
+	
+	BP->Modify();
+	SCS->Modify();
+	
+	ComponentToRemove->Modify();
+	
+	SCS->RemoveNode(ComponentToRemove);
 }

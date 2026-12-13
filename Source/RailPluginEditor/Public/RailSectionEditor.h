@@ -9,6 +9,14 @@
 #define RP_RSE_SHOW_ERRORS true
 
 class URailPointComponent;
+
+template<class ComponentType>
+struct FRailComponentData
+{
+	USCS_Node* SCSNode = nullptr;
+	TObjectPtr<ComponentType> Component = nullptr;
+};
+
 /**
  * 
  */
@@ -20,8 +28,11 @@ class RAILPLUGINEDITOR_API ARailSectionEditor : public ARailSection
 protected:
 	UPROPERTY()
 	TObjectPtr<USceneComponent> ModulesContainer;
+	
 	UPROPERTY()
-	TArray<TObjectPtr<URailPointComponent>> Points; 
+	TArray<TObjectPtr<USceneComponent>> PointsContainers;
+	
+	TArray<FRailComponentData<URailPointComponent>> Points; 
 	
 	UPROPERTY(EditAnywhere)
 	TArray<int32> NumPoints;
@@ -42,6 +53,9 @@ protected:
 	virtual void CreatePoints();
 	
 	template<class NodeType>
-	TObjectPtr<NodeType> CreateSCSNode(FName ComponentName, USceneComponent* ParentComponent);
+	FRailComponentData<NodeType> CreateSCSNode(FName ComponentName, USceneComponent* ParentComponent);
+	template<class NodeType>
+	FRailComponentData<NodeType> CreateSCSNode(FName ComponentName, USCS_Node* ParentComponent);
 	void RemoveSCSNode(UActorComponent* ComponentToRemove) const;
+	void RemoveSCSNode(USCS_Node* ComponentToRemove) const;
 };
