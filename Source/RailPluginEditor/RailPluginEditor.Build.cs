@@ -21,7 +21,8 @@ public class RailPluginEditor : ModuleRules
                 "Slate",
                 "SlateCore",
                 "Blutility", 
-                "UMGEditor"
+                "UMGEditor",
+                "UnrealEd"
             }
         );
     }

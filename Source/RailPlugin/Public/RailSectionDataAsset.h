@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "RailSection.h"
 #include "RailSectionDataAsset.generated.h"
 
 /**

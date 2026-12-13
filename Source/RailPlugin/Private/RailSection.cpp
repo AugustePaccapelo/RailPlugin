@@ -2,26 +2,19 @@
 
 
 #include "RailSection.h"
+#include "RailUtilities.h"
 
-// Sets default values
+bool FRailPoint::DoesConnectionsInclude(const ERailNodeConnection& Connection) const
+{
+	return (Connections & static_cast<int32>(Connection)) != 0;
+}
+
+TArray<ERailNodeConnection> FRailPoint::GetConnectionsAsArray(const TArray<ERailNodeConnection>& Filter, bool bFilterAsWhiteList) const
+{
+	return URailUtilities::FlagToEnumFilter(Connections, Filter, bFilterAsWhiteList);
+}
+
 ARailSection::ARailSection()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
-
 }
-
-// Called when the game starts or when spawned
-void ARailSection::BeginPlay()
-{
-	Super::BeginPlay();
-	
-}
-
-// Called every frame
-void ARailSection::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
-
-}
-
