@@ -14,7 +14,7 @@ template<class ComponentType>
 struct FRailComponentData
 {
 	USCS_Node* SCSNode = nullptr;
-	TObjectPtr<ComponentType> Component = nullptr;
+	ComponentType* Component = nullptr;
 };
 
 /**
@@ -28,14 +28,16 @@ class RAILPLUGINEDITOR_API ARailSectionEditor : public ARailSection
 protected:
 	UPROPERTY()
 	TObjectPtr<USceneComponent> ModulesContainer;
-	
-	UPROPERTY()
-	TArray<TObjectPtr<USceneComponent>> PointsContainers;
-	
-	TArray<FRailComponentData<URailPointComponent>> Points; 
+
+	TArray<FRailComponentData<USceneComponent>> PointsContainers;
+	TArray<TArray<FRailComponentData<URailPointComponent>>> Points;
 	
 	UPROPERTY(EditAnywhere)
 	TArray<int32> NumPoints;
+	
+public:
+	const FString MODULE_PREFIX = "Module_";
+	const FString POINT_INTER = "_Point_";
 	
 public:
 	ARailSectionEditor();
@@ -47,15 +49,14 @@ protected:
 	static void ShowEditorNotification(const FText& Message, bool bSuccess);
 	
 	virtual void CreateDefaultComponents();
-	virtual void RebuildComponents();
 	virtual void UpdateComponents();
-	virtual void ClearAllComponents();
-	virtual void CreatePoints();
+	
+	virtual void FetchComponentsReferences();
 	
 	template<class NodeType>
 	FRailComponentData<NodeType> CreateSCSNode(FName ComponentName, USceneComponent* ParentComponent);
-	template<class NodeType>
-	FRailComponentData<NodeType> CreateSCSNode(FName ComponentName, USCS_Node* ParentComponent);
-	void RemoveSCSNode(UActorComponent* ComponentToRemove) const;
 	void RemoveSCSNode(USCS_Node* ComponentToRemove) const;
+	
+	static int32 GetModuleIndexFromName(const FString& ModuleName);
+	static int32 GetPointIndexFromName(const FString& PointName);
 };
