@@ -13,5 +13,4 @@ UCLASS()
 class RAILPLUGINEDITOR_API URailSectionObjectComponent : public USphereComponent
 {
 	GENERATED_BODY()
-	
 };

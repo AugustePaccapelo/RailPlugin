@@ -35,6 +35,15 @@ protected:
 	UPROPERTY(EditAnywhere)
 	TArray<int32> NumPoints;
 	
+	UPROPERTY(EditAnywhere)
+	float SectionLength = 10000.0f;
+	UPROPERTY(EditAnywhere)
+	float MaxSectionWidth = 10000.0f;
+	UPROPERTY(EditAnywhere)
+	float BaseRailSpacing = 150.0f;
+	UPROPERTY(EditAnywhere)
+	float RailStartPivotOffset = 0.5f;
+	
 public:
 	const FString MODULE_PREFIX = "Module_";
 	const FString POINT_INTER = "_Point_";
@@ -50,6 +59,7 @@ protected:
 	
 	virtual void CreateDefaultComponents();
 	virtual void UpdateComponents();
+	virtual void UpdateComponentsPositions();
 	
 	virtual void FetchComponentsReferences();
 	
@@ -59,4 +69,6 @@ protected:
 	
 	static int32 GetModuleIndexFromName(const FString& ModuleName);
 	static int32 GetPointIndexFromName(const FString& PointName);
+	
+	FVector GetPointLocationFromIndex(int32 ModuleIndex, int32 PointIndex) const;
 };

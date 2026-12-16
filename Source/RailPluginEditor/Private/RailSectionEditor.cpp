@@ -35,11 +35,33 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 	
 	// After a compilation pointers have a high chance to be lost because 
 	// We can't put a UPROPERTY & USTRUCT with a template
+	// I tried this method to see if it's better like this or to cast every time we want a certain type
 	FetchComponentsReferences();
 	
-	UpdateComponents();
+	bool bIsStructurallyModifed = false;
 	
-	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, NumPoints))
+	{
+		UpdateComponents();
+	
+		bIsStructurallyModifed = true;
+	}
+	
+	UpdateComponentsPositions();
+	
+	if (PropertyChangedEvent.ChangeType & EPropertyChangeType::ValueSet)
+	{
+		//bIsStructurallyModifed = true;
+	}
+	
+	if (bIsStructurallyModifed)
+	{
+		FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
+	}
+	else
+	{
+		BP->MarkPackageDirty();
+	}
 }
 
 void ARailSectionEditor::OnConstruction(const FTransform& Transform)
@@ -171,6 +193,83 @@ void ARailSectionEditor::UpdateComponents()
 		
 		RemoveSCSNode(PointsContainers[ModuleIndexToRemove].SCSNode);
 		PointsContainers.RemoveAt(ModuleIndexToRemove);
+	}
+}
+
+void ARailSectionEditor::UpdateComponentsPositions()
+{
+	UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS);
+
+	USimpleConstructionScript* SCS = BP->SimpleConstructionScript;
+	RP_CHECK_PTR_UOBJECT_LOG_COND(SCS, RP_RSE_SHOW_ERRORS);
+
+	AActor* PreviewActor = SCS->GetComponentEditorActorInstance();
+	RP_CHECK_PTR_UOBJECT_LOG_COND(PreviewActor, RP_RSE_SHOW_ERRORS)
+	
+	TArray<USceneComponent*> Components;
+	PreviewActor->GetComponents<USceneComponent>(Components);
+	
+	for (int ModuleIndex = 0; ModuleIndex < NumPoints.Num(); ++ModuleIndex)
+	{
+		for (int PointIndex = 0; PointIndex < NumPoints[ModuleIndex]; ++PointIndex)
+		{
+			if (!Points.IsValidIndex(ModuleIndex) || !Points[ModuleIndex].IsValidIndex(PointIndex))
+			{
+				continue;
+			}
+			
+			URailPointComponent* Point = Points[ModuleIndex][PointIndex].Component;
+			
+			if (!IsValid(Point))
+			{
+				continue;
+			}
+			//UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
+			USCS_Node* PointNode = Points[ModuleIndex][PointIndex].SCSNode;
+			
+			Point->Modify();
+			
+			FVector NewPointPos = GetPointLocationFromIndex(ModuleIndex, PointIndex);
+			FVector OldPointPos = Point->BasePointLocation;
+			FVector OldPointLocalLocation = Point->GetRelativeLocation();
+			FVector PointOffset = OldPointLocalLocation - OldPointPos;
+			FVector NewPointRelativeLocation = NewPointPos + PointOffset;
+			
+			Point->SetRelativeLocation(NewPointRelativeLocation);
+			Point->BasePointLocation = NewPointPos;
+
+			FName VariableName = PointNode->GetVariableName();
+			
+			for (USceneComponent* Component : Components)
+			{
+				if (Component->GetFName() == VariableName)
+				{
+					Component->SetRelativeLocation(NewPointRelativeLocation);
+					break;
+				}
+			}
+			
+			//USCS_Node* PointNode = Points[ModuleIndex][PointIndex].SCSNode;
+			
+			//Point->PostEditChange();
+			//Point->MarkRenderInstancesDirty();
+			//Point->MarkRenderTransformDirty();
+			
+			//USCS_Node* ParentNode = SCS->FindParentNode(PointNode);
+			//FVector PointOffset = Point->GetRelativeTransform().GetLocation() - Point->BasePointLocation;
+			//Point->BasePointLocation = PointPos;
+			//Point->Modify();
+			//Point->SetRelativeLocation(Point->BasePointLocation + PointOffset);
+			//Point->SetRelativeLocation(Point->GetRelativeLocation());
+			//Point->PostEditChange();
+			//Point->SetEditChangePropagationFlags(EEditChangePropagationFlags)
+			//Point->MarkRenderInstancesDirty();
+			//Point->MarkRenderDynamicDataDirty();
+			//Point->MarkPackageDirty();
+			//Point->MarkRenderTransformDirty();
+			//PointNode->MarkPackageDirty();
+		}
 	}
 }
 
@@ -369,7 +468,7 @@ FRailComponentData<NodeType> ARailSectionEditor::CreateSCSNode(FName ComponentNa
 
 		SCSNode->AddChildNode(NewNode);
 	}
-
+	
 	return PointData;
 }
 
@@ -412,4 +511,31 @@ int32 ARailSectionEditor::GetPointIndexFromName(const FString& PointName)
 	}
 	
 	return FCString::Atoi(*Parts[3]);
+}
+
+FVector ARailSectionEditor::GetPointLocationFromIndex(int32 ModuleIndex, int32 PointIndex) const
+{
+	/*
+	0 <= pivot <= 1
+	S = (width - (numRail-1)*spacing)*pivot
+	*/
+	
+	const float NumModules = NumPoints.Num();
+	const float ModuleLength = SectionLength / FMath::Max(NumModules, 1);
+	
+	const float NumRailsInModule = NumPoints[FMath::Clamp(ModuleIndex, 0, NumModules - 1)];
+	const float AdaptedRailSpacing = MaxSectionWidth > 0 ? MaxSectionWidth / FMath::Max((NumRailsInModule + 1), 1) : UE_BIG_NUMBER;
+	const float RailSpacing = BaseRailSpacing > 0 ? FMath::Min(BaseRailSpacing, AdaptedRailSpacing) : AdaptedRailSpacing;
+	
+	const float SectionWidth = FMath::Min(MaxSectionWidth, RailSpacing * NumRailsInModule);
+	const float RailStart = (SectionWidth - (NumRailsInModule-1)*RailSpacing)*RailStartPivotOffset;
+	
+	const float ModulePosition = ModuleLength * ModuleIndex;
+	const float RailPosition = RailStart + RailSpacing * PointIndex;
+	
+	return {
+		ModulePosition,
+		RailPosition,
+		0.0f
+	};
 }

@@ -14,4 +14,9 @@ class RAILPLUGINEDITOR_API URailPointComponent : public USphereComponent
 {
 	GENERATED_BODY()
 	
+public:
+	UPROPERTY()
+	FVector BasePointLocation = FVector::ZeroVector;
+	UPROPERTY()
+	FVector PointOffset = FVector::ZeroVector;
 };
