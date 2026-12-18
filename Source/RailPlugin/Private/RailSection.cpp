@@ -4,6 +4,7 @@
 #include "RailSection.h"
 
 #include "RailMacro.h"
+#include "RailSectionDataAsset.h"
 #include "RailUtilities.h"
 #include "Components/SplineComponent.h"
 #include "Components/SplineMeshComponent.h"
@@ -37,6 +38,16 @@ ARailSection::ARailSection()
 	PrimaryActorTick.bCanEverTick = false;
 	
 	CreateDefaultComponents();
+}
+
+void ARailSection::PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent)
+{
+	Super::PostEditChangeProperty(PropertyChangedEvent);
+	
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSection, ExistingNames))
+	{
+		SectionName = ExistingNames;
+	}
 }
 
 void ARailSection::CreateDefaultComponents()
@@ -397,4 +408,15 @@ void ARailSection::CreateSplinePerConnection(FRailPoint& Point)
 		
 		Point.Splines.Add(Connection, Spline);
 	}
+}
+
+TArray<FName> ARailSection::GetSectionNames() const
+{
+	TArray<FName> SectionNames;
+	
+	RP_CHECK_PTR_LOG_COND(DataAsset, RP_SHOW_RS_ERRORS, SectionNames);
+	
+	DataAsset->Sections.GetKeys(SectionNames);
+	
+	return SectionNames;
 }

@@ -4,11 +4,13 @@
 #include "RailSectionEditor.h"
 #include "RailMacro.h"
 #include "RailPointComponent.h"
+#include "RailSectionDataAsset.h"
 #include "Engine/SCS_Node.h"
 #include "Widgets/Notifications/SNotificationList.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "Engine/SimpleConstructionScript.h"
 #include "Kismet2/BlueprintEditorUtils.h"
+#include "Runtime/AssetRegistry/Internal/Verse/VersePathRegistry.h"
 
 ARailSectionEditor::ARailSectionEditor()
 {
@@ -54,17 +56,32 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 		ShowEditorNotification(FText::FromString("Actor refreshed"), true);
 	}
 	
-	bool bHasBeenReset = false;
+	bool bRebuild = false;
 	
 	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bResetActor) && bResetActor)
 	{
 		bResetActor = false;
-		bHasBeenReset = true;
+		bRebuild = true;
 		
 		ResetActor();
 	}
 	
-	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, NumPoints) || bHasBeenReset)
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bSaveData) && bSaveData)
+	{
+		bSaveData = false;
+		
+		SaveData();
+	}
+	
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bLoadData) && bLoadData)
+	{
+		bLoadData = false;
+		bRebuild = true;
+		
+		LoadData();
+	}
+	
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, NumPoints) || bRebuild)
 	{
 		UpdateComponents();
 	
@@ -600,4 +617,77 @@ void ARailSectionEditor::ResetActor()
 	}
 	
 	ShowEditorNotification(FText::FromString("Actor reset"), true);
+}
+
+void ARailSectionEditor::SaveData()
+{
+	RP_CHECK_PTR_LOG_COND(DataAsset, RP_SHOW_RS_ERRORS, 
+		ShowEditorNotification(FText::FromString("Failed to save, check logs."), false))
+	
+	URailSectionDataAsset* Asset = LoadObject<URailSectionDataAsset>(this, DataAsset.GetPath());
+	
+	RP_CHECK_PTR_UOBJECT_LOG_COND(Asset, RP_RSE_SHOW_ERRORS,
+		ShowEditorNotification(FText::FromString("Failed to save, check logs."), false))
+	
+	Asset->Modify();
+	
+	FRailSectionInfo Section = CurrentSectionData;
+	
+	if (Asset->Sections.Contains(SectionName))
+	{
+		Asset->Sections[SectionName] = CurrentSectionData;
+	}
+	else
+	{
+		Asset->Sections.Add(SectionName, CurrentSectionData);
+	}
+	
+	Asset->MarkPackageDirty();
+	
+	ShowEditorNotification(FText::FromString("Section saved."), true);
+}
+
+void ARailSectionEditor::LoadData()
+{
+	RP_CHECK_PTR_LOG_COND(DataAsset, RP_RSE_SHOW_ERRORS, 
+		ShowEditorNotification(FText::FromString("Failed to load, check logs."), false))
+	
+	if (!DataAsset->Sections.Contains(SectionName))
+	{
+		ShowEditorNotification(FText::FromString("Failed to load, does not contain Section Name."), false);
+		return;
+	}
+	
+	CurrentSectionData = DataAsset->Sections[SectionName];
+	
+	NumPoints.Empty();
+	
+	for (FRailModule& Module : CurrentSectionData.Modules)
+	{
+		NumPoints.Add(Module.Points.Num());
+	}
+	
+	UpdateComponents();
+	
+	for (int32 ModuleIndex = 0; ModuleIndex < NumPoints.Num(); ++ModuleIndex)
+	{
+		for (int32 PointIndex = 0; PointIndex < NumPoints[ModuleIndex]; ++PointIndex)
+		{
+			if (!Points.IsValidIndex(ModuleIndex) || !Points[ModuleIndex].IsValidIndex(PointIndex) || !IsValid(Points[ModuleIndex][PointIndex].Component))
+			{
+				continue;
+			}
+			if (!CurrentSectionData.Modules.IsValidIndex(ModuleIndex) || !CurrentSectionData.Modules[ModuleIndex].Points.IsValidIndex(PointIndex))
+			{
+				continue;
+			}
+			
+			URailPointComponent* Point = Points[ModuleIndex][PointIndex].Component;
+			
+			Point->PointData = CurrentSectionData.Modules[ModuleIndex].Points[PointIndex];
+			Point->SetRelativeLocation(Point->PointData.GetLocalPosition());
+		}
+	}
+	
+	ShowEditorNotification(FText::FromString("Section loaded."), true);
 }

@@ -9,6 +9,7 @@
 
 #define RP_SHOW_RS_ERRORS true
 
+class URailSectionDataAsset;
 class USplineMeshComponent;
 class USplineComponent;
 class ARailSection;
@@ -42,20 +43,20 @@ struct RAILPLUGIN_API FRailPoint
 	
 	static TMap<int32, FRailPoint> RailPoints;
 	
-	UPROPERTY()
+	UPROPERTY(Transient)
 	TMap<ERailNodeConnection, USplineComponent*> Splines;
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(BlueprintReadWrite, Transient)
 	TMap<ERailNodeConnection, int32> PointsId;
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(BlueprintReadWrite, Transient)
 	int32 NextPointId = -1;
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(BlueprintReadWrite, Transient)
 	int32 LeftPointId = -1;
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(BlueprintReadWrite, Transient)
 	int32 RightPointId = -1;
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(BlueprintReadWrite, Transient)
 	int32 BeforePointId = -1;
 	
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(BlueprintReadWrite, Transient)
 	TObjectPtr<ARailSection> SectionOwner;
 	
 	bool DoesConnectionsInclude(const ERailNodeConnection& Connection) const;
@@ -120,6 +121,16 @@ protected:
 		{ERailNodeConnection::Left, -1},
 	};
 	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<URailSectionDataAsset> DataAsset;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FName SectionName;
+	UPROPERTY(EditAnywhere, meta=(GetOptions="GetSectionNames"))
+	FName ExistingNames;
+	
+	UFUNCTION()
+	TArray<FName> GetSectionNames() const;
+	
 	UPROPERTY()
 	TObjectPtr<USceneComponent> ModulesContainer;
 	UPROPERTY()
@@ -163,6 +174,7 @@ protected:
 	
 public:	
 	ARailSection();
+	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;
 	
 	float GetSectionLength() const;
 	

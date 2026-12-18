@@ -33,6 +33,10 @@ protected:
 	bool bRefreshActor = false;
 	UPROPERTY(EditAnywhere)
 	bool bResetActor = false;
+	UPROPERTY(EditAnywhere)
+	bool bSaveData = false;
+	UPROPERTY(EditAnywhere)
+	bool bLoadData = false;
 	
 public:
 	const FString MODULE_PREFIX = "Module_";
@@ -62,4 +66,6 @@ protected:
 	static int32 GetPointIndexFromName(const FString& PointName);
 	
 	virtual void ResetActor();
+	virtual void SaveData();
+	virtual void LoadData();
 };
