@@ -26,23 +26,8 @@ class RAILPLUGINEDITOR_API ARailSectionEditor : public ARailSection
 	GENERATED_BODY()
 	
 protected:
-	UPROPERTY()
-	TObjectPtr<USceneComponent> ModulesContainer;
-
 	TArray<FRailComponentData<USceneComponent>> PointsContainers;
 	TArray<TArray<FRailComponentData<URailPointComponent>>> Points;
-	
-	UPROPERTY(EditAnywhere)
-	TArray<int32> NumPoints;
-	
-	UPROPERTY(EditAnywhere)
-	float SectionLength = 10000.0f;
-	UPROPERTY(EditAnywhere)
-	float MaxSectionWidth = 10000.0f;
-	UPROPERTY(EditAnywhere)
-	float BaseRailSpacing = 150.0f;
-	UPROPERTY(EditAnywhere)
-	float RailStartPivotOffset = 0.5f;
 	
 public:
 	const FString MODULE_PREFIX = "Module_";
@@ -57,9 +42,10 @@ protected:
 	UFUNCTION(BlueprintCallable, Category="RailUtilities|Editor")
 	static void ShowEditorNotification(const FText& Message, bool bSuccess);
 	
-	virtual void CreateDefaultComponents();
+	virtual void CreateDefaultComponents() override;
 	virtual void UpdateComponents();
 	virtual void UpdateComponentsPositions();
+	virtual void UpdateComponentsData();
 	
 	virtual void FetchComponentsReferences();
 	
@@ -69,6 +55,4 @@ protected:
 	
 	static int32 GetModuleIndexFromName(const FString& ModuleName);
 	static int32 GetPointIndexFromName(const FString& PointName);
-	
-	FVector GetPointLocationFromIndex(int32 ModuleIndex, int32 PointIndex) const;
 };

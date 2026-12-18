@@ -4,12 +4,12 @@
 
 void FRailPluginEditorModule::StartupModule()
 {
-    
+
 }
 
 void FRailPluginEditorModule::ShutdownModule()
 {
-    
+
 }
 
 #undef LOCTEXT_NAMESPACE
