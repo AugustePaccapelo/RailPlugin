@@ -63,7 +63,7 @@ FVector ARailSection::GetPointLocationFromIndex(int32 ModuleIndex, int32 PointIn
 	const float NumModules = NumPoints.Num();
 	const float ModuleLength = SectionLength / FMath::Max(NumModules, 1);
 	
-	const float NumRailsInModule = NumPoints[FMath::Clamp(ModuleIndex, 0, NumModules - 1)];
+	const float NumRailsInModule = NumPoints.IsEmpty() ? 1 : NumPoints[FMath::Clamp(ModuleIndex, 0, NumModules - 1)];
 	//const float AdaptedRailSpacing = MaxSectionWidth > 0 ? MaxSectionWidth / FMath::Max((NumRailsInModule + 1), 1) : UE_BIG_NUMBER;
 	const float AdaptedRailSpacing = MaxSectionWidth > 0 ? MaxSectionWidth / FMath::Max((NumRailsInModule - 1 + AdditionalSpacingRatio*2), 1) : UE_BIG_NUMBER;
 	const float RailSpacing = BaseRailSpacing > 0 ? FMath::Min(BaseRailSpacing, AdaptedRailSpacing) : AdaptedRailSpacing;
@@ -365,9 +365,9 @@ void ARailSection::SetSplinePointValues(FVector StartPos, FVector EndPos, USplin
 void ARailSection::CreateSplinePerConnection(FRailPoint& Point)
 {
 	TArray<ERailNodeConnection> Filter = {
-		ERailNodeConnection::FrontStraight,
-		ERailNodeConnection::FrontRight,
-		ERailNodeConnection::FrontLeft
+		ERailNodeConnection::Straight,
+		ERailNodeConnection::Right,
+		ERailNodeConnection::Left
 	};
 	TArray<ERailNodeConnection> Directions = Point.GetConnectionsAsArray(Filter, true);
 	for (ERailNodeConnection Connection : Directions)

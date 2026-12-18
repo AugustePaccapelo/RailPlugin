@@ -4,7 +4,6 @@
 #include "RailSectionEditor.h"
 #include "RailMacro.h"
 #include "RailPointComponent.h"
-#include "Components/SplineComponent.h"
 #include "Engine/SCS_Node.h"
 #include "Widgets/Notifications/SNotificationList.h"
 #include "Framework/Notifications/NotificationManager.h"
@@ -20,6 +19,14 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 {
 	Super::PostEditChangeProperty(PropertyChangedEvent);
 
+	UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS);
+
+	USimpleConstructionScript* SCS = BP->SimpleConstructionScript;
+	RP_CHECK_PTR_UOBJECT_LOG_COND(SCS, RP_RSE_SHOW_ERRORS);
+	
+	bool bIsStructurallyModifed = false;
+	
 	if (!HasAnyFlags(RF_ClassDefaultObject))
 	{
 		ARailSectionEditor* CDO = Cast<ARailSectionEditor>(GetClass()->GetDefaultObject());
@@ -32,12 +39,6 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 		return;
 	}
 
-	UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
-	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS);
-
-	USimpleConstructionScript* SCS = BP->SimpleConstructionScript;
-	RP_CHECK_PTR_UOBJECT_LOG_COND(SCS, RP_RSE_SHOW_ERRORS);
-
 	BP->Modify();
 	SCS->Modify();
 	
@@ -46,9 +47,24 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 	// I tried this method to see if it's better like this or to cast every time we want a certain type
 	FetchComponentsReferences();
 	
-	bool bIsStructurallyModifed = false;
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bRefreshActor) && bRefreshActor)
+	{
+		bRefreshActor = false;
+		
+		ShowEditorNotification(FText::FromString("Actor refreshed"), true);
+	}
 	
-	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, NumPoints))
+	bool bHasBeenReset = false;
+	
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bResetActor) && bResetActor)
+	{
+		bResetActor = false;
+		bHasBeenReset = true;
+		
+		ResetActor();
+	}
+	
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, NumPoints) || bHasBeenReset)
 	{
 		UpdateComponents();
 	
@@ -555,4 +571,33 @@ int32 ARailSectionEditor::GetPointIndexFromName(const FString& PointName)
 	}
 	
 	return FCString::Atoi(*Parts[3]);
+}
+
+void ARailSectionEditor::ResetActor()
+{
+	CurrentSectionData.Reset();
+	
+	NumPoints.Empty();
+	for (int i = 0; i < 5; ++i)
+	{
+		NumPoints.Add(4);
+	}
+	
+	for (TArray<FRailComponentData<URailPointComponent>> Module : Points)
+	{
+		for (FRailComponentData<URailPointComponent> Point : Module)
+		{
+			if (!IsValid(Point.Component))
+			{
+				continue;
+			}
+			
+			FRailPoint& PointData = Point.Component->PointData;
+			PointData.Connections = static_cast<int32>(ERailNodeConnection::Straight);
+			PointData.PosOffset = FVector::ZeroVector;
+			Point.Component->SetRelativeLocation(PointData.BasePointPos);
+		}
+	}
+	
+	ShowEditorNotification(FText::FromString("Actor reset"), true);
 }

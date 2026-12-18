@@ -29,6 +29,11 @@ protected:
 	TArray<FRailComponentData<USceneComponent>> PointsContainers;
 	TArray<TArray<FRailComponentData<URailPointComponent>>> Points;
 	
+	UPROPERTY(EditAnywhere)
+	bool bRefreshActor = false;
+	UPROPERTY(EditAnywhere)
+	bool bResetActor = false;
+	
 public:
 	const FString MODULE_PREFIX = "Module_";
 	const FString POINT_INTER = "_Point_";
@@ -55,4 +60,6 @@ protected:
 	
 	static int32 GetModuleIndexFromName(const FString& ModuleName);
 	static int32 GetPointIndexFromName(const FString& PointName);
+	
+	virtual void ResetActor();
 };

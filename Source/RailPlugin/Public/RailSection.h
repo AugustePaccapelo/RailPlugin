@@ -17,12 +17,9 @@ UENUM(BlueprintType, Category="Rails", meta=(Bitflags, UseEnumValuesAsMaskValues
 enum class ERailNodeConnection : uint8
 {
 	None = 0 UMETA(Hidden),
-	FrontLeft = 1 << 0,
-	FrontStraight = 1 << 1,
-	FrontRight = 1 << 2,
-	BackLeft = 1 << 3,
-	BackStraight = 1 << 4,
-	BackRight = 1 << 5,
+	Left = 1 << 0,
+	Straight = 1 << 1,
+	Right = 1 << 2
 };
 ENUM_CLASS_FLAGS(ERailNodeConnection)
 
@@ -32,7 +29,7 @@ struct RAILPLUGIN_API FRailPoint
 	GENERATED_BODY()
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails", meta=(Bitmask, BitmaskEnum="/Script/RailPlugin.ERailNodeConnection"))
-	int32 Connections = static_cast<int32>(ERailNodeConnection::FrontStraight);
+	int32 Connections = static_cast<int32>(ERailNodeConnection::Straight);
 	
 	UPROPERTY()
 	FVector BasePointPos = FVector::ZeroVector;
@@ -118,12 +115,9 @@ protected:
 	FRailSectionInfo CurrentSectionData;
 	
 	TMap<ERailNodeConnection, int32> PointIndexChanges = {
-		{ERailNodeConnection::FrontStraight, 0},
-		{ERailNodeConnection::FrontRight, 1},
-		{ERailNodeConnection::FrontLeft, -1},
-		{ERailNodeConnection::BackStraight, 0},
-		{ERailNodeConnection::BackRight, 1},
-		{ERailNodeConnection::BackLeft, -1}
+		{ERailNodeConnection::Straight, 0},
+		{ERailNodeConnection::Right, 1},
+		{ERailNodeConnection::Left, -1},
 	};
 	
 	UPROPERTY()
