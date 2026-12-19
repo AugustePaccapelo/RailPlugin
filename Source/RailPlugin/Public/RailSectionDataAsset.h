@@ -16,6 +16,6 @@ class RAILPLUGIN_API URailSectionDataAsset : public UPrimaryDataAsset
 	GENERATED_BODY()
 	
 public:
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TMap<FName, FRailSectionInfo> Sections;
 };

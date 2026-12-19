@@ -40,4 +40,19 @@ public:
 	static void SetRailPointId(FRailPoint RailPoint);
 	UFUNCTION(BlueprintCallable, Category="RailUtilities|Points")
 	static void UnregisterPointId(int32 PointId);
+	
+	UFUNCTION(BlueprintCallable, Category="RailUtilities|RailPoint")
+	static bool DoesConnectionsInclude(const FRailPoint& Point, const ERailNodeConnection& Connection);
+	
+	UFUNCTION(BlueprintCallable, Category="RailUtilities|RailPoint")
+	static TArray<ERailNodeConnection> GetConnectionsAsArray(const FRailPoint& Point, const TArray<ERailNodeConnection>& Filter, bool bFilterAsWhiteList);
+	
+	UFUNCTION(BlueprintCallable, Category="RailUtilities|RailPoint")
+	static FVector GetLocalPosition(const FRailPoint& Point);
+	
+	UFUNCTION(BlueprintCallable, Category="RailUtilities|RailPoint")
+	static void RegisterPoint(FRailPoint& Point);
+	
+	UFUNCTION(BlueprintCallable, Category="RailUtilities|RailSection")
+	static void ResetSectionData(FRailSectionInfo& Section);
 };

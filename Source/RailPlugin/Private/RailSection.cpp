@@ -31,7 +31,7 @@ void FRailPoint::RegisterPoint()
 {
 	MyPointId = IdCounter;
 	IdCounter++;
-	RailPoints.Add(IdCounter, *this);
+	RailPoints.Add(MyPointId, *this);
 }
 
 void FRailSectionInfo::Reset()
@@ -112,7 +112,7 @@ float ARailSection::GetSectionLength() const
 	return SectionLength;
 }
 
-TObjectPtr<USplineComponent> ARailSection::GetNewSplineComponentFromPool()
+USplineComponent* ARailSection::GetNewSplineComponentFromPool()
 {
 	USplineComponent* Spline = nullptr;
 	while (!IsValid(Spline) && !SplineComponentsPool.IsEmpty())
@@ -129,7 +129,7 @@ TObjectPtr<USplineComponent> ARailSection::GetNewSplineComponentFromPool()
 	return Spline;
 }
 
-TObjectPtr<USplineComponent> ARailSection::CreateNewSplineComponent()
+USplineComponent* ARailSection::CreateNewSplineComponent()
 {
 	if (HasAnyFlags(RF_ClassDefaultObject))
 	{
@@ -211,7 +211,7 @@ void ARailSection::CreateSplineForModule(int32 ModuleIndex)
 	}
 }
 
-TObjectPtr<USplineMeshComponent> ARailSection::GetNewSplineMeshComponentFromPool()
+USplineMeshComponent* ARailSection::GetNewSplineMeshComponentFromPool()
 {
 	USplineMeshComponent* SplineMesh = nullptr;
 	while (!IsValid(SplineMesh) && !SplineMeshComponentsPool.IsEmpty())
@@ -228,7 +228,7 @@ TObjectPtr<USplineMeshComponent> ARailSection::GetNewSplineMeshComponentFromPool
 	return SplineMesh;
 }
 
-TObjectPtr<USplineMeshComponent> ARailSection::CreateNewSplineMeshComponent()
+USplineMeshComponent* ARailSection::CreateNewSplineMeshComponent()
 {
 	if (HasAnyFlags(RF_ClassDefaultObject))
 	{
@@ -478,11 +478,15 @@ void ARailSection::BuildModulePointsId(int32 ModuleIndex)
 		GetSurroundingIds(Point);
 		
 		GetConnectionsIds(Point);
+		
+		URailUtilities::SetRailPointId(Point);
 	}
 }
 
 void ARailSection::GetConnectionsIds(FRailPoint& Point)
 {
+	Point.ConnectedPointsId.Empty();
+	
 	int32 PointIndex = Point.PointIndex;
 	int32 NextModuleIndex = Point.ModuleIndex + 1;
 	
@@ -505,12 +509,12 @@ void ARailSection::GetConnectionsIds(FRailPoint& Point)
 		{
 			return;
 		}
-		if (NextSection->CurrentSectionData.Modules[NextSection->CurrentSectionData.Modules.Num() - 1].Points.IsEmpty())
+		if (NextSection->CurrentSectionData.Modules[0].Points.IsEmpty())
 		{
 			return;
 		}
 		
-		NextModule = &NextSection->CurrentSectionData.Modules[NextSection->CurrentSectionData.Modules.Num() - 1];
+		NextModule = &NextSection->CurrentSectionData.Modules[0];
 	}
 	
 	if (!NextModule)
@@ -528,7 +532,7 @@ void ARailSection::GetConnectionsIds(FRailPoint& Point)
 		{
 			continue;
 		}
-			
+		
 		Point.ConnectedPointsId.Add(Connection, NextModule->Points[ConnectedPointIndex].MyPointId);
 	}
 }
@@ -552,11 +556,14 @@ void ARailSection::GetSurroundingIds(FRailPoint& Point)
 	}
 	
 	// Set before point
-	if (ModuleIndex-1 >= 0 && !CurrentSectionData.Modules[ModuleIndex-1].Points.IsEmpty())
+	if (ModuleIndex-1 >= 0)
 	{
-		int32 LastPointIndex = CurrentSectionData.Modules[ModuleIndex-1].Points.Num() - 1;
-		int32 BeforeSafeIndex = FMath::Clamp(PointIndex, 0, LastPointIndex);
-		Point.BeforePointId = CurrentSectionData.Modules[ModuleIndex-1].Points[BeforeSafeIndex].MyPointId;
+		if (!CurrentSectionData.Modules[ModuleIndex-1].Points.IsEmpty())
+		{
+			int32 LastPointIndex = CurrentSectionData.Modules[ModuleIndex-1].Points.Num() - 1;
+			int32 BeforeSafeIndex = FMath::Clamp(PointIndex, 0, LastPointIndex);
+			Point.BeforePointId = CurrentSectionData.Modules[ModuleIndex-1].Points[BeforeSafeIndex].MyPointId;
+		}
 	}
 	// If we have a previous section && it have at least 1 module & it have at least 1 point
 	else if (IsValid(PreviousSection) && !PreviousSection->CurrentSectionData.Modules.IsEmpty()
@@ -569,11 +576,14 @@ void ARailSection::GetSurroundingIds(FRailPoint& Point)
 	}
 	
 	// Set next point
-	if (ModuleIndex+1 <= CurrentSectionData.Modules.Num()-1 && !CurrentSectionData.Modules[ModuleIndex+1].Points.IsEmpty())
+	if (ModuleIndex+1 <= CurrentSectionData.Modules.Num()-1)
 	{
-		int32 LastPointIndex = CurrentSectionData.Modules[ModuleIndex+1].Points.Num() - 1;
-		int32 NextSafeIndex = FMath::Clamp(PointIndex, 0, LastPointIndex);
-		Point.NextPointId = CurrentSectionData.Modules[ModuleIndex+1].Points[NextSafeIndex].MyPointId;
+		if (!CurrentSectionData.Modules[ModuleIndex+1].Points.IsEmpty())
+		{
+			int32 LastPointIndex = CurrentSectionData.Modules[ModuleIndex+1].Points.Num() - 1;
+			int32 NextSafeIndex = FMath::Clamp(PointIndex, 0, LastPointIndex);
+			Point.NextPointId = CurrentSectionData.Modules[ModuleIndex+1].Points[NextSafeIndex].MyPointId;
+		}
 	}
 	// If we have a next section && it have at least 1 module & it have at least 1 point
 	else if (IsValid(NextSection) && !NextSection->CurrentSectionData.Modules.IsEmpty()

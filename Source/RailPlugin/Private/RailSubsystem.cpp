@@ -3,3 +3,12 @@
 
 #include "RailSubsystem.h"
 
+#include "RailSection.h"
+
+void URailSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	
+	FRailPoint::IdCounter = 0;
+	FRailPoint::RailPoints.Empty();
+}

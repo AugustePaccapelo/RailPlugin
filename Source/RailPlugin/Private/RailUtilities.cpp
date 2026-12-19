@@ -107,3 +107,28 @@ void URailUtilities::UnregisterPointId(int32 PointId)
 		FRailPoint::RailPoints.Remove(PointId);
 	}
 }
+
+bool URailUtilities::DoesConnectionsInclude(const FRailPoint& Point, const ERailNodeConnection& Connection)
+{
+	return Point.DoesConnectionsInclude(Connection);
+}
+
+TArray<ERailNodeConnection> URailUtilities::GetConnectionsAsArray(const FRailPoint& Point, const TArray<ERailNodeConnection>& Filter, bool bFilterAsWhiteList)
+{
+	return Point.GetConnectionsAsArray(Filter, bFilterAsWhiteList);
+}
+
+FVector URailUtilities::GetLocalPosition(const FRailPoint& Point)
+{
+	return Point.GetLocalPosition();
+}
+
+void URailUtilities::RegisterPoint(FRailPoint& Point)
+{
+	Point.RegisterPoint();
+}
+
+void URailUtilities::ResetSectionData(FRailSectionInfo& Section)
+{
+	Section.Reset();
+}

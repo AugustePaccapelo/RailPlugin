@@ -14,4 +14,6 @@ class RAILPLUGIN_API URailSubsystem : public UWorldSubsystem
 {
 	GENERATED_BODY()
 	
+public:
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 };

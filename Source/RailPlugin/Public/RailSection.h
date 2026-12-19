@@ -29,37 +29,37 @@ struct RAILPLUGIN_API FRailPoint
 {
 	GENERATED_BODY()
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails", meta=(Bitmask, BitmaskEnum="/Script/RailPlugin.ERailNodeConnection"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails|Parameters", meta=(Bitmask, BitmaskEnum="/Script/RailPlugin.ERailNodeConnection"))
 	int32 Connections = static_cast<int32>(ERailNodeConnection::Straight);
 	
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails|Parameters")
 	FVector BasePointPos = FVector::ZeroVector;
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails|Parameters")
 	FVector PosOffset = FVector::ZeroVector;
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails|Parameters")
 	int32 ModuleIndex = -1;
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails|Parameters")
 	int32 PointIndex = -1;
 	
 	static TMap<int32, FRailPoint> RailPoints;
 	static int32 IdCounter;
 	
-	UPROPERTY(Transient)
+	UPROPERTY(BlueprintReadWrite, Transient, Category="Rails|Connections")
 	TMap<ERailNodeConnection, USplineComponent*> Splines;
-	UPROPERTY(BlueprintReadWrite, Transient)
+	UPROPERTY(BlueprintReadWrite, Transient, Category="Rails|Connections")
 	TMap<ERailNodeConnection, int32> ConnectedPointsId;
-	UPROPERTY(BlueprintReadWrite, Transient)
+	UPROPERTY(BlueprintReadWrite, Transient, Category="Rails|Connections")
 	int32 MyPointId = -1;
-	UPROPERTY(BlueprintReadWrite, Transient)
+	UPROPERTY(BlueprintReadWrite, Transient, Category="Rails|Connections")
 	int32 NextPointId = -1;
-	UPROPERTY(BlueprintReadWrite, Transient)
+	UPROPERTY(BlueprintReadWrite, Transient, Category="Rails|Connections")
 	int32 LeftPointId = -1;
-	UPROPERTY(BlueprintReadWrite, Transient)
+	UPROPERTY(BlueprintReadWrite, Transient, Category="Rails|Connections")
 	int32 RightPointId = -1;
-	UPROPERTY(BlueprintReadWrite, Transient)
+	UPROPERTY(BlueprintReadWrite, Transient, Category="Rails|Connections")
 	int32 BeforePointId = -1;
 	
-	UPROPERTY(BlueprintReadWrite, Transient)
+	UPROPERTY(BlueprintReadWrite, Transient, Category="Rails|Parameters")
 	TObjectPtr<ARailSection> SectionOwner;
 	
 	bool DoesConnectionsInclude(const ERailNodeConnection& Connection) const;
@@ -73,7 +73,7 @@ struct RAILPLUGIN_API FRailModule
 {
 	GENERATED_BODY()
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails")
 	TArray<FRailPoint> Points;
 };
 
@@ -82,9 +82,9 @@ struct RAILPLUGIN_API FSectionObject
 {
 	GENERATED_BODY()
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails")
 	TSubclassOf<AActor> ActorClassToSpawn;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails")
 	FTransform Transform;
 };
 
@@ -93,18 +93,18 @@ struct RAILPLUGIN_API FRailSectionInfo
 {
 	GENERATED_BODY()
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails")
 	float RandomWeight = 1.0f;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails")
 	TArray<int32> IndexOfStartRails;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails")
 	TArray<int32> IndexOfEndRails;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails")
 	TArray<FRailModule> Modules;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails")
 	TArray<FSectionObject> Objects;
 	
 	void Reset();
@@ -116,113 +116,146 @@ class RAILPLUGIN_API ARailSection : public AActor
 	GENERATED_BODY()
 	
 protected:
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite, Category="RailSection|Data")
 	FRailSectionInfo CurrentSectionData;
 	
+	UPROPERTY(BlueprintReadOnly, Category="RailSection|Data")
 	TMap<ERailNodeConnection, int32> PointIndexChanges = {
 		{ERailNodeConnection::Straight, 0},
 		{ERailNodeConnection::Right, 1},
 		{ERailNodeConnection::Left, -1},
 	};
 	
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite, Category="RailSection")
 	TObjectPtr<ARailSection> NextSection;
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite, Category="RailSection")
 	TObjectPtr<ARailSection> PreviousSection;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Data")
 	TObjectPtr<URailSectionDataAsset> DataAsset;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Data")
 	FName SectionName;
-	UPROPERTY(EditAnywhere, meta=(GetOptions="GetSectionNames"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(GetOptions="GetSectionNames"), Category="RailSection|Data")
 	FName ExistingNames;
 	
-	UFUNCTION()
+	UFUNCTION(BlueprintPure, Category="RailSection")
 	TArray<FName> GetSectionNames() const;
 	
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Objects")
 	TObjectPtr<USceneComponent> ModulesContainer;
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Objects")
 	TObjectPtr<USceneComponent> SplinesContainer;
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Objects")
 	TObjectPtr<USceneComponent> SplinesMeshContainer;
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Objects")
 	TObjectPtr<USceneComponent> ObjectsContainer;
 	
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Points")
 	TArray<int32> NumPoints;
 	
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Points")
 	float SectionLength = 10000.0f;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Points")
 	float MaxSectionWidth = 10000.0f;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Points")
 	float BaseRailSpacing = 150.0f;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Points")
 	float AdditionalSpacingRatio = 0.5f;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Points")
 	float RailStartPivot = 0.5f;
 	
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Pool")
 	FVector PoolLocation = FVector::ZeroVector;
 	
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Data")
 	TObjectPtr<UStaticMesh> RailMesh;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Data")
 	float MeshLength = 100.0f;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection|Data")
 	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
 	
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite, Category="RailSection|Pool")
 	TArray<TObjectPtr<USplineComponent>> SplineComponentsPool;
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite, Category="RailSection|Pool")
 	TArray<TObjectPtr<USplineComponent>> CurrentSplineComponents;
 	
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite, Category="RailSection|Pool")
 	TArray<TObjectPtr<USplineMeshComponent>> SplineMeshComponentsPool;
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite, Category="RailSection|Pool")
 	TArray<TObjectPtr<USplineMeshComponent>> CurrentSplineMeshComponents;
 	
 public:	
 	ARailSection();
 	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;
 	
-	float GetSectionLength() const;
-	
-	virtual FVector GetPointLocationFromIndex(int32 ModuleIndex, int32 PointIndex) const;
-	
 protected:
 	virtual void CreateDefaultComponents();
 	
-	virtual TObjectPtr<USplineComponent> GetNewSplineComponentFromPool();
-	virtual TObjectPtr<USplineComponent> CreateNewSplineComponent();
+	// ----- POOLING ----- \\
+	
+	// ----- Splines 
+	
+	UFUNCTION(BlueprintCallable, Category="RailSection|Pool|Spline")
+	virtual USplineComponent* GetNewSplineComponentFromPool();
+	UFUNCTION(BlueprintCallable, Category="RailSection|Pool|Spline")
+	virtual USplineComponent* CreateNewSplineComponent();
+	UFUNCTION(BlueprintCallable, Category="RailSection|Pool|Spline")
 	virtual void CreateSplineAndAddToPool();
+	UFUNCTION(BlueprintCallable, Category="RailSection|Pool|Spline")
 	virtual void ReturnSplineToPool(USplineComponent* SplineComponent);
+	UFUNCTION(BlueprintCallable, Category="RailSection|Pool|Spline")
 	virtual void ClearCurrentSplineComponents();
 	
-	virtual TObjectPtr<USplineMeshComponent> GetNewSplineMeshComponentFromPool();
-	virtual TObjectPtr<USplineMeshComponent> CreateNewSplineMeshComponent();
+	// ----- SplineMeshs
+	
+	UFUNCTION(BlueprintCallable, Category="RailSection|Pool|SplineMesh")
+	virtual USplineMeshComponent* GetNewSplineMeshComponentFromPool();
+	UFUNCTION(BlueprintCallable, Category="RailSection|Pool|SplineMesh")
+	virtual USplineMeshComponent* CreateNewSplineMeshComponent();
+	UFUNCTION(BlueprintCallable, Category="RailSection|Pool|SplineMesh")
 	virtual void CreateSplineMeshAndAddToPool();
+	UFUNCTION(BlueprintCallable, Category="RailSection|Pool|SplineMesh")
 	virtual void ReturnSplineMeshToPool(USplineMeshComponent* SplineMeshComponent);
+	UFUNCTION(BlueprintCallable, Category="RailSection|Pool|SplineMesh")
 	virtual void ClearCurrentSplineMeshComponents();
 	
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void CreateSplineComponents();
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void CreateSplineForModule(int32 ModuleIndex);
 	
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void BuildMeshForSpline(USplineComponent* Spline);
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void BuildSplineMeshes();
 	
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void SetSplinePointValues(FVector StartPos, FVector EndPos, USplineComponent* Spline);
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void CreateSplinePerConnection(FRailPoint& Point);
 	
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void RegisterPoints();
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void BuildPointsIds();
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void BuildModulePointsId(int32 ModuleIndex);
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void GetSurroundingIds(FRailPoint& Point);
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void GetConnectionsIds(FRailPoint& Point);
 	
 public:
+	UFUNCTION(BlueprintPure, Category="RailSection|Misc")
+	float GetSectionLength() const;
+	
+	UFUNCTION(BlueprintPure, Category="RailSection|Misc")
+	virtual FVector GetPointLocationFromIndex(int32 ModuleIndex, int32 PointIndex) const;
+	
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void GiveNextSection(ARailSection* Section);
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void GivePreviousSection(ARailSection* Section);
+	UFUNCTION(BlueprintCallable, Category="RailSection")
 	virtual void ConnectToNextSection(ARailSection* Section);
 };
