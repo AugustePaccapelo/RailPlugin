@@ -8,6 +8,7 @@
 
 #define RP_RSE_SHOW_ERRORS true
 
+class URailSectionObjectComponent;
 class URailPointComponent;
 
 template<class ComponentType>
@@ -28,6 +29,7 @@ class RAILPLUGINEDITOR_API ARailSectionEditor : public ARailSection
 protected:
 	TArray<FRailComponentData<USceneComponent>> PointsContainers;
 	TArray<TArray<FRailComponentData<URailPointComponent>>> Points;
+	TArray<FRailComponentData<URailSectionObjectComponent>> SectionObjects;
 	
 	UPROPERTY(EditAnywhere)
 	bool bRefreshActor = false;
@@ -37,10 +39,13 @@ protected:
 	bool bSaveData = false;
 	UPROPERTY(EditAnywhere)
 	bool bLoadData = false;
+	UPROPERTY(EditAnywhere)
+	bool bAddNewOject = false;
 	
 public:
 	const FString MODULE_PREFIX = "Module_";
 	const FString POINT_INTER = "_Point_";
+	const FString OBJECT_PREFIX = "Object_";
 	
 public:
 	ARailSectionEditor();
@@ -65,7 +70,10 @@ protected:
 	static int32 GetModuleIndexFromName(const FString& ModuleName);
 	static int32 GetPointIndexFromName(const FString& PointName);
 	
+	virtual bool TryCreateNewSectionObject(FRailComponentData<URailSectionObjectComponent>& CreatedObjectComponent);
+	
 	virtual void ResetActor();
 	virtual void SaveData();
 	virtual void LoadData();
+	virtual void AddNewObject();
 };

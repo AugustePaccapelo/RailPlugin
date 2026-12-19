@@ -13,4 +13,8 @@ UCLASS()
 class RAILPLUGINEDITOR_API URailSectionObjectComponent : public USphereComponent
 {
 	GENERATED_BODY()
+	
+public:
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<AActor> ActorToSpawn = nullptr;
 };

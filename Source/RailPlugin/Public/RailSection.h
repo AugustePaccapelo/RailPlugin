@@ -137,6 +137,8 @@ protected:
 	TObjectPtr<USceneComponent> SplinesContainer;
 	UPROPERTY()
 	TObjectPtr<USceneComponent> SplinesMeshContainer;
+	UPROPERTY()
+	TObjectPtr<USceneComponent> ObjectsContainer;
 	
 	UPROPERTY(EditAnywhere)
 	TArray<int32> NumPoints;

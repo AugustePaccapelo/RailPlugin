@@ -5,12 +5,12 @@
 #include "RailMacro.h"
 #include "RailPointComponent.h"
 #include "RailSectionDataAsset.h"
+#include "RailSectionObjectComponent.h"
 #include "Engine/SCS_Node.h"
 #include "Widgets/Notifications/SNotificationList.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "Engine/SimpleConstructionScript.h"
 #include "Kismet2/BlueprintEditorUtils.h"
-#include "Runtime/AssetRegistry/Internal/Verse/VersePathRegistry.h"
 
 ARailSectionEditor::ARailSectionEditor()
 {
@@ -79,6 +79,14 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 		bRebuild = true;
 		
 		LoadData();
+	}
+	
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bAddNewOject) && bAddNewOject)
+	{
+		bAddNewOject = false;
+		bRebuild = true;
+		
+		AddNewObject();
 	}
 	
 	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, NumPoints) || bRebuild)
@@ -402,6 +410,17 @@ void ARailSectionEditor::FetchComponentsReferences()
 		// If contains point inter it's a point, if not it's a module
 		if (NodeName.Contains(POINT_INTER))
 		{
+			
+			
+			if (IsValid(ObjectsContainer) && Node->ParentComponentOrVariableName == ObjectsContainer->GetName())
+			{
+				FRailComponentData<URailSectionObjectComponent> ObjectData;
+				ObjectData.SCSNode = Node;
+				ObjectData.Component = Cast<URailSectionObjectComponent>(Node->ComponentTemplate);
+				SectionObjects.Add(ObjectData);
+				continue;
+			}
+			
 			FRailComponentData<URailPointComponent> NodeData;
 			
 			NodeData.SCSNode = Node;
@@ -616,6 +635,31 @@ void ARailSectionEditor::ResetActor()
 		}
 	}
 	
+	UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS, 
+		ShowEditorNotification(FText::FromString("Failed to reset, check logs."), false));
+
+	USimpleConstructionScript* SCS = BP->SimpleConstructionScript;
+	RP_CHECK_PTR_UOBJECT_LOG_COND(SCS, RP_RSE_SHOW_ERRORS, 
+		ShowEditorNotification(FText::FromString("Failed to reset, check logs."), false));
+	
+	RP_CHECK_PTR_UOBJECT_LOG_COND(ObjectsContainer, RP_RSE_SHOW_ERRORS, 
+		ShowEditorNotification(FText::FromString("Failed to reset, check logs."), false));
+	
+	TArray<USCS_Node*> Nodes = SCS->GetAllNodes();
+	for (USCS_Node* Node : Nodes)
+	{
+		if (!IsValid(Node))
+		{
+			continue;
+		}
+		
+		if (Node->ParentComponentOrVariableName == ObjectsContainer->GetName())
+		{
+			RemoveSCSNode(Node);
+		}
+	}
+	
 	ShowEditorNotification(FText::FromString("Actor reset"), true);
 }
 
@@ -633,13 +677,26 @@ void ARailSectionEditor::SaveData()
 	
 	FRailSectionInfo Section = CurrentSectionData;
 	
+	for (FRailComponentData<URailSectionObjectComponent> ObjectNode : SectionObjects)
+	{
+		if (!IsValid(ObjectNode.Component))
+		{
+			continue;
+		}
+		
+		FSectionObject ObjectData;
+		ObjectData.ActorClassToSpawn = ObjectNode.Component->ActorToSpawn;
+		ObjectData.Transform = ObjectNode.Component->GetComponentTransform();
+		Section.Objects.Add(ObjectData);
+	}
+	
 	if (Asset->Sections.Contains(SectionName))
 	{
-		Asset->Sections[SectionName] = CurrentSectionData;
+		Asset->Sections[SectionName] = Section;
 	}
 	else
 	{
-		Asset->Sections.Add(SectionName, CurrentSectionData);
+		Asset->Sections.Add(SectionName, Section);
 	}
 	
 	Asset->MarkPackageDirty();
@@ -657,6 +714,8 @@ void ARailSectionEditor::LoadData()
 		ShowEditorNotification(FText::FromString("Failed to load, does not contain Section Name."), false);
 		return;
 	}
+
+	ResetActor();
 	
 	CurrentSectionData = DataAsset->Sections[SectionName];
 	
@@ -689,5 +748,51 @@ void ARailSectionEditor::LoadData()
 		}
 	}
 	
+	for (FSectionObject ObjectData : CurrentSectionData.Objects)
+	{
+		FRailComponentData<URailSectionObjectComponent> ObjectComp;
+		if (!TryCreateNewSectionObject(ObjectComp) || !IsValid(ObjectComp.Component))
+		{
+			continue;
+		}
+		
+		ObjectComp.Component->ActorToSpawn = ObjectData.ActorClassToSpawn;
+		ObjectComp.Component->SetRelativeTransform(ObjectData.Transform);
+	}
+	
 	ShowEditorNotification(FText::FromString("Section loaded."), true);
+}
+
+void ARailSectionEditor::AddNewObject()
+{
+	FRailComponentData<URailSectionObjectComponent> ObjectComp;
+	if (!TryCreateNewSectionObject(ObjectComp))
+	{
+		ShowEditorNotification(FText::FromString("Failed to create an object, check the logs."), false);
+	}
+	
+	ShowEditorNotification(FText::FromString("New object created"), true);
+}
+
+bool ARailSectionEditor::TryCreateNewSectionObject(FRailComponentData<URailSectionObjectComponent>& CreatedObjectComponent)
+{
+	UBlueprint* BP = Cast<UBlueprint>(GetClass()->ClassGeneratedBy);
+	RP_CHECK_PTR_UOBJECT_LOG_COND(BP, RP_RSE_SHOW_ERRORS, false);
+
+	USimpleConstructionScript* SCS = BP->SimpleConstructionScript;
+	RP_CHECK_PTR_UOBJECT_LOG_COND(SCS, RP_RSE_SHOW_ERRORS, false);
+	
+	// 1000 Limit hard coded because of the format _000
+	for (int32 i = 0; i < 1000; ++i)
+	{
+		FName CompName = FName(*FString::Printf(TEXT("%s%03d"), *OBJECT_PREFIX, i));
+		if (!SCS->FindSCSNode(CompName))
+		{
+			CreatedObjectComponent = CreateSCSNode<URailSectionObjectComponent>(CompName, ObjectsContainer);
+			SectionObjects.Add(CreatedObjectComponent);
+			return true;
+		}
+	}
+	
+	return false;
 }

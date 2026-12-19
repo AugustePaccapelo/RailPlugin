@@ -62,6 +62,9 @@ void ARailSection::CreateDefaultComponents()
 	
 	SplinesMeshContainer = CreateDefaultSubobject<USceneComponent>("SplinesMeshContainer");
 	SplinesMeshContainer->SetupAttachment(RootComponent);
+	
+	ObjectsContainer = CreateDefaultSubobject<USceneComponent>("ObjectsContainer");
+	ObjectsContainer->SetupAttachment(RootComponent);
 }
 
 FVector ARailSection::GetPointLocationFromIndex(int32 ModuleIndex, int32 PointIndex) const
