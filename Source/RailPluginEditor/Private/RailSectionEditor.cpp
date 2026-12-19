@@ -151,15 +151,6 @@ void ARailSectionEditor::OnConstruction(const FTransform& Transform)
 			DrawDebugLine(GetWorld(), StartSeg, EndSeg, FColor::Red, true);
 		}
 	}
-	
-	UpdateComponents();
-	
-	UpdateComponentsPositions();
-	UpdateComponentsData();
-	
-	ClearCurrentSplineComponents();
-	CreateSplineComponents();
-	BuildSplineMeshes();
 }
 
 void ARailSectionEditor::CreateDefaultComponents()
