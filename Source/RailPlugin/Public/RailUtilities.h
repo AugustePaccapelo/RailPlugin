@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "RailSection.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
+#include "RailMacro.h"
 #include "RailUtilities.generated.h"
 
 UENUM(BlueprintType)
@@ -28,11 +29,66 @@ public:
 	static int32 GetGreatestPowerOfTwo(const float Number);
 	
 	template<typename TEnum>
-	static TArray<TEnum> FlagToEnum(uint32 Flag, EEnumConversionMode ConversionMode = EEnumConversionMode::Normal, const TArray<TEnum>& Filter = {});
+	static TArray<TEnum> FlagToEnum(uint32 Flag, EEnumConversionMode ConversionMode = EEnumConversionMode::Normal, const TArray<TEnum>& Filter = {})
+	{
+		TArray<TEnum> Result;
+	
+		switch (ConversionMode)
+		{
+		case EEnumConversionMode::Normal:
+			Result = FlagToEnumNoFilter<TEnum>(Flag);
+			break;
+		case EEnumConversionMode::WhiteList:
+			Result = FlagToEnumFilter(Flag, Filter, true);
+			break;
+		case EEnumConversionMode::BlackList:
+			Result = FlagToEnumFilter(Flag, Filter, false);
+			break;
+		default:
+			RP_LOG_WARNING(TEXT("Conversion mode %s unknown, fallback to normal method."), *UEnum::GetValueAsString(ConversionMode))
+			Result = FlagToEnumNoFilter<TEnum>(Flag);
+			break;
+		}
+
+		return Result;
+	}
+	
 	template<typename TEnum>
-	static TArray<TEnum> FlagToEnumNoFilter(uint32 Flag);
+	static TArray<TEnum> FlagToEnumNoFilter(uint32 Flag)
+	{
+		TArray<TEnum> Result;
+		int32 MaxIterations = 1000;
+	
+		for (int32 Iteration = 0; Iteration < MaxIterations; ++Iteration)
+		{
+			int32 GreatestPower = GetGreatestPowerOfTwo(Flag);
+			if (Flag <= 0 || GreatestPower <= 0)
+			{
+				break;
+			}
+			Flag -= GreatestPower;
+			Result.Add(static_cast<TEnum>(GreatestPower));
+		}
+	
+		return Result;
+	}
+	
 	template<typename TEnum>
-	static TArray<TEnum> FlagToEnumFilter(uint32 Flag, const TArray<TEnum>& Filter, bool bWhiteList = true);
+	static TArray<TEnum> FlagToEnumFilter(uint32 Flag, const TArray<TEnum>& Filter, bool bWhiteList = true)
+	{
+		TArray<TEnum> Result = FlagToEnumNoFilter<TEnum>(Flag);
+	
+		int32 Length = Result.Num();
+		for (int i = Length - 1; i > -1; --i)
+		{
+			if (bWhiteList ^ Filter.Contains(Result[i]))
+			{
+				Result.RemoveAt(i);
+			}
+		}
+	
+		return Result;
+	}
 	
 	UFUNCTION(BlueprintPure, Category="RailUtilities|Points")
 	static FRailPoint GetRailPointFromId(int32 PointId);

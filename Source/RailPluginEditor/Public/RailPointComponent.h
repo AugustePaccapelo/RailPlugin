@@ -16,6 +16,6 @@ class RAILPLUGINEDITOR_API URailPointComponent : public USphereComponent
 	GENERATED_BODY()
 	
 public:
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection")
 	FRailPoint PointData;
 };

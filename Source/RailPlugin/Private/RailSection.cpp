@@ -50,6 +50,7 @@ ARailSection::ARailSection()
 	CreateDefaultComponents();
 }
 
+#if WITH_EDITOR
 void ARailSection::PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent)
 {
 	Super::PostEditChangeProperty(PropertyChangedEvent);
@@ -59,6 +60,7 @@ void ARailSection::PostEditChangeProperty(struct FPropertyChangedEvent& Property
 		SectionName = ExistingNames;
 	}
 }
+#endif
 
 void ARailSection::CreateDefaultComponents()
 {
@@ -289,7 +291,7 @@ void ARailSection::ClearCurrentSplineMeshComponents()
 void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
 {
 	RP_CHECK_PTR_UOBJECT_LOG_COND(Spline, RP_SHOW_RS_ERRORS)
-	RP_CHECK_PTR_UOBJECT_LOG_COND(RailMesh, RP_SHOW_RS_ERRORS)
+	RP_CHECK_PTR_LOG_COND(RailMesh, RP_SHOW_RS_ERRORS)
 	
 	const float SplineLength = Spline->GetSplineLength();
 	
@@ -347,7 +349,7 @@ void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
 
 void ARailSection::BuildSplineMeshes()
 {
-	RP_CHECK_PTR_UOBJECT_LOG_COND(RailMesh, RP_SHOW_RS_ERRORS)
+	RP_CHECK_PTR_LOG_COND(RailMesh, RP_SHOW_RS_ERRORS)
 
     ClearCurrentSplineMeshComponents();
     

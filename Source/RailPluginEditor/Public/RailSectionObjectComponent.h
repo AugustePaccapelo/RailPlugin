@@ -15,6 +15,6 @@ class RAILPLUGINEDITOR_API URailSectionObjectComponent : public USphereComponent
 	GENERATED_BODY()
 	
 public:
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="RailSection")
 	TSubclassOf<AActor> ActorToSpawn = nullptr;
 };

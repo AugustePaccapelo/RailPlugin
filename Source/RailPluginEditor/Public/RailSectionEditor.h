@@ -31,16 +31,16 @@ protected:
 	TArray<TArray<FRailComponentData<URailPointComponent>>> Points;
 	TArray<FRailComponentData<URailSectionObjectComponent>> SectionObjects;
 	
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="RailSection|Actions")
 	bool bRefreshActor = false;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="RailSection|Actions")
 	bool bResetActor = false;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="RailSection|Actions")
 	bool bSaveData = false;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="RailSection|Actions")
 	bool bLoadData = false;
-	UPROPERTY(EditAnywhere)
-	bool bAddNewOject = false;
+	UPROPERTY(EditAnywhere, Category="RailSection|Actions")
+	bool bAddNewObject = false;
 	
 public:
 	const FString MODULE_PREFIX = "Module_";

@@ -81,9 +81,9 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 		LoadData();
 	}
 	
-	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bAddNewOject) && bAddNewOject)
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bAddNewObject) && bAddNewObject)
 	{
-		bAddNewOject = false;
+		bAddNewObject = false;
 		bRebuild = true;
 		
 		AddNewObject();
@@ -152,8 +152,14 @@ void ARailSectionEditor::OnConstruction(const FTransform& Transform)
 		}
 	}
 	
+	UpdateComponents();
+	
 	UpdateComponentsPositions();
 	UpdateComponentsData();
+	
+	ClearCurrentSplineComponents();
+	CreateSplineComponents();
+	BuildSplineMeshes();
 }
 
 void ARailSectionEditor::CreateDefaultComponents()

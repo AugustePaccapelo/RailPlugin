@@ -186,7 +186,10 @@ protected:
 	
 public:	
 	ARailSection();
+	
+#if WITH_EDITOR
 	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif WITH_EDITOR
 	
 protected:
 	virtual void CreateDefaultComponents();
