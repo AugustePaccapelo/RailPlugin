@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "RailSection.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "RailUtilities.generated.h"
 
@@ -33,13 +34,10 @@ public:
 	template<typename TEnum>
 	static TArray<TEnum> FlagToEnumFilter(uint32 Flag, const TArray<TEnum>& Filter, bool bWhiteList = true);
 	
-	/*
-	*int highestPowerof2(int n)
-{
-   int p = (int)log2(n);
-   return (int)pow(2, p); 
-}
-0 <= pivot <= 1
-S = (width - (numRail-1)*spacing)*pivot
-	 */
+	UFUNCTION(BlueprintPure, Category="RailUtilities|Points")
+	static FRailPoint GetRailPointFromId(int32 PointId);
+	UFUNCTION(BlueprintCallable, Category="RailUtilities|Points")
+	static void SetRailPointId(FRailPoint RailPoint);
+	UFUNCTION(BlueprintCallable, Category="RailUtilities|Points")
+	static void UnregisterPointId(int32 PointId);
 };

@@ -75,3 +75,35 @@ TArray<TEnum> URailUtilities::FlagToEnumFilter(uint32 Flag, const TArray<TEnum>&
 	
 	return Result;
 }
+
+FRailPoint URailUtilities::GetRailPointFromId(int32 PointId)
+{
+	FRailPoint RailPoint = {};
+	
+	if (FRailPoint::RailPoints.Contains(PointId))
+	{
+		RailPoint = FRailPoint::RailPoints[PointId];
+	}
+	
+	return RailPoint;
+}
+
+void URailUtilities::SetRailPointId(FRailPoint RailPoint)
+{
+	if (FRailPoint::RailPoints.Contains(RailPoint.MyPointId))
+	{
+		FRailPoint::RailPoints[RailPoint.MyPointId] = RailPoint;
+	}
+	else
+	{
+		FRailPoint::RailPoints.Add(RailPoint.MyPointId, RailPoint);
+	}
+}
+
+void URailUtilities::UnregisterPointId(int32 PointId)
+{
+	if (FRailPoint::RailPoints.Contains(PointId))
+	{
+		FRailPoint::RailPoints.Remove(PointId);
+	}
+}

@@ -9,6 +9,9 @@
 #include "Components/SplineComponent.h"
 #include "Components/SplineMeshComponent.h"
 
+TMap<int32, FRailPoint> FRailPoint::RailPoints;
+int32 FRailPoint::IdCounter = 0;
+
 bool FRailPoint::DoesConnectionsInclude(const ERailNodeConnection& Connection) const
 {
 	return (Connections & static_cast<int32>(Connection)) != 0;
@@ -22,6 +25,13 @@ TArray<ERailNodeConnection> FRailPoint::GetConnectionsAsArray(const TArray<ERail
 FVector FRailPoint::GetLocalPosition() const
 {
 	return BasePointPos + PosOffset;
+}
+
+void FRailPoint::RegisterPoint()
+{
+	MyPointId = IdCounter;
+	IdCounter++;
+	RailPoints.Add(IdCounter, *this);
 }
 
 void FRailSectionInfo::Reset()
@@ -180,14 +190,24 @@ void ARailSection::CreateSplineComponents()
 {
 	for (int32 ModuleIndex = 0; ModuleIndex < CurrentSectionData.Modules.Num(); ++ModuleIndex)
 	{
-		FRailModule& Module = CurrentSectionData.Modules[ModuleIndex]; 
+		CreateSplineForModule(ModuleIndex);
+	}
+}
+
+void ARailSection::CreateSplineForModule(int32 ModuleIndex)
+{
+	if (!CurrentSectionData.Modules.IsValidIndex(ModuleIndex))
+	{
+		return;
+	}
+	
+	FRailModule& Module = CurrentSectionData.Modules[ModuleIndex]; 
 		
-		for (int32 RailIndex = 0; RailIndex < Module.Points.Num(); ++RailIndex)
-		{
-			FRailPoint& Point = Module.Points[RailIndex];
+	for (int32 RailIndex = 0; RailIndex < Module.Points.Num(); ++RailIndex)
+	{
+		FRailPoint& Point = Module.Points[RailIndex];
 			
-			CreateSplinePerConnection(Point);
-		}
+		CreateSplinePerConnection(Point);
 	}
 }
 
@@ -264,11 +284,6 @@ void ARailSection::ClearCurrentSplineMeshComponents()
 		}
 	}
 	CurrentSplineMeshComponents.Empty();
-}
-
-void ARailSection::CreateSplineMeshComponents()
-{
-	
 }
 
 void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
@@ -422,4 +437,172 @@ TArray<FName> ARailSection::GetSectionNames() const
 	DataAsset->Sections.GetKeys(SectionNames);
 	
 	return SectionNames;
+}
+
+void ARailSection::RegisterPoints()
+{
+	for (int32 ModuleIndex = 0; ModuleIndex < CurrentSectionData.Modules.Num(); ++ModuleIndex)
+	{
+		FRailModule& Module = CurrentSectionData.Modules[ModuleIndex];
+		
+		for (int32 PointIndex = 0; PointIndex < Module.Points.Num(); ++PointIndex)
+		{
+			FRailPoint& Point = Module.Points[PointIndex];
+		
+			Point.RegisterPoint();
+		}
+	}
+}
+
+void ARailSection::BuildPointsIds()
+{
+	for (int32 ModuleIndex = 0; ModuleIndex < CurrentSectionData.Modules.Num(); ++ModuleIndex)
+	{
+		BuildModulePointsId(ModuleIndex);
+	}
+}
+
+void ARailSection::BuildModulePointsId(int32 ModuleIndex)
+{
+	if (!CurrentSectionData.Modules.IsValidIndex(ModuleIndex))
+	{
+		return;
+	}
+	
+	FRailModule& Module = CurrentSectionData.Modules[ModuleIndex];
+	
+	for (int32 PointIndex = 0; PointIndex < Module.Points.Num(); ++PointIndex)
+	{
+		FRailPoint& Point = Module.Points[PointIndex];
+		
+		GetSurroundingIds(Point);
+		
+		GetConnectionsIds(Point);
+	}
+}
+
+void ARailSection::GetConnectionsIds(FRailPoint& Point)
+{
+	int32 PointIndex = Point.PointIndex;
+	int32 NextModuleIndex = Point.ModuleIndex + 1;
+	
+	TArray<ERailNodeConnection> Filter;
+	PointIndexChanges.GetKeys(Filter);
+	
+	FRailModule* NextModule = nullptr;
+	
+	if (CurrentSectionData.Modules.IsValidIndex(NextModuleIndex))
+	{
+		NextModule = &CurrentSectionData.Modules[NextModuleIndex];
+	}
+	else
+	{
+		if (!IsValid(NextSection))
+		{
+			return;
+		}
+		if (NextSection->CurrentSectionData.Modules.IsEmpty())
+		{
+			return;
+		}
+		if (NextSection->CurrentSectionData.Modules[NextSection->CurrentSectionData.Modules.Num() - 1].Points.IsEmpty())
+		{
+			return;
+		}
+		
+		NextModule = &NextSection->CurrentSectionData.Modules[NextSection->CurrentSectionData.Modules.Num() - 1];
+	}
+	
+	if (!NextModule)
+	{
+		return;
+	}
+	
+	TArray<ERailNodeConnection> Connections = Point.GetConnectionsAsArray(Filter, true);
+		
+	for (ERailNodeConnection Connection : Connections)
+	{
+		int32 ConnectedPointIndex = PointIndex + PointIndexChanges[Connection];
+			
+		if (!NextModule->Points.IsValidIndex(ConnectedPointIndex))
+		{
+			continue;
+		}
+			
+		Point.ConnectedPointsId.Add(Connection, NextModule->Points[ConnectedPointIndex].MyPointId);
+	}
+}
+
+void ARailSection::GetSurroundingIds(FRailPoint& Point)
+{
+	int32 PointIndex = Point.PointIndex;
+	int32 ModuleIndex = Point.ModuleIndex;
+	FRailModule& Module = CurrentSectionData.Modules[ModuleIndex];
+	
+	// Set left point
+	if (PointIndex-1 >= 0)
+	{
+		Point.LeftPointId = Module.Points[PointIndex-1].MyPointId;
+	}
+	
+	// Set right point
+	if (PointIndex+1 <= Module.Points.Num()-1)
+	{
+		Point.RightPointId = Module.Points[PointIndex+1].MyPointId;
+	}
+	
+	// Set before point
+	if (ModuleIndex-1 >= 0 && !CurrentSectionData.Modules[ModuleIndex-1].Points.IsEmpty())
+	{
+		int32 LastPointIndex = CurrentSectionData.Modules[ModuleIndex-1].Points.Num() - 1;
+		int32 BeforeSafeIndex = FMath::Clamp(PointIndex, 0, LastPointIndex);
+		Point.BeforePointId = CurrentSectionData.Modules[ModuleIndex-1].Points[BeforeSafeIndex].MyPointId;
+	}
+	// If we have a previous section && it have at least 1 module & it have at least 1 point
+	else if (IsValid(PreviousSection) && !PreviousSection->CurrentSectionData.Modules.IsEmpty()
+		&& !PreviousSection->CurrentSectionData.Modules[PreviousSection->CurrentSectionData.Modules.Num() - 1].Points.IsEmpty())
+	{
+		int32 LastModuleIndex = PreviousSection->CurrentSectionData.Modules.Num() - 1;
+		int32 LastPointIndex = PreviousSection->CurrentSectionData.Modules[LastModuleIndex].Points.Num() - 1;
+		int32 BeforeSafeIndex = FMath::Clamp(PointIndex, 0, LastPointIndex);
+		Point.BeforePointId = PreviousSection->CurrentSectionData.Modules[LastModuleIndex].Points[BeforeSafeIndex].MyPointId;
+	}
+	
+	// Set next point
+	if (ModuleIndex+1 <= CurrentSectionData.Modules.Num()-1 && !CurrentSectionData.Modules[ModuleIndex+1].Points.IsEmpty())
+	{
+		int32 LastPointIndex = CurrentSectionData.Modules[ModuleIndex+1].Points.Num() - 1;
+		int32 NextSafeIndex = FMath::Clamp(PointIndex, 0, LastPointIndex);
+		Point.NextPointId = CurrentSectionData.Modules[ModuleIndex+1].Points[NextSafeIndex].MyPointId;
+	}
+	// If we have a next section && it have at least 1 module & it have at least 1 point
+	else if (IsValid(NextSection) && !NextSection->CurrentSectionData.Modules.IsEmpty()
+		&& !NextSection->CurrentSectionData.Modules[NextSection->CurrentSectionData.Modules.Num() - 1].Points.IsEmpty())
+	{
+		int32 LastModuleIndex = NextSection->CurrentSectionData.Modules.Num() - 1;
+		int32 LastPointIndex = NextSection->CurrentSectionData.Modules[LastModuleIndex].Points.Num() - 1;
+		int32 NextSafeIndex = FMath::Clamp(PointIndex, 0, LastPointIndex);
+		Point.NextPointId = NextSection->CurrentSectionData.Modules[LastModuleIndex].Points[NextSafeIndex].MyPointId;
+	}
+}
+
+void ARailSection::GiveNextSection(ARailSection* Section)
+{
+	NextSection = Section;
+}
+
+void ARailSection::GivePreviousSection(ARailSection* Section)
+{
+	PreviousSection = Section;
+}
+
+void ARailSection::ConnectToNextSection(ARailSection* Section)
+{
+	RP_CHECK_PTR_UOBJECT_LOG_COND(Section, RP_SHOW_RS_ERRORS)
+	
+	GiveNextSection(Section);
+	Section->GivePreviousSection(this);
+	
+	BuildModulePointsId(CurrentSectionData.Modules.Num() - 1);
+	Section->BuildModulePointsId(0);
 }

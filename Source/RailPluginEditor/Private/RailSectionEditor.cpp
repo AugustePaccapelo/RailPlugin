@@ -151,6 +151,9 @@ void ARailSectionEditor::OnConstruction(const FTransform& Transform)
 			DrawDebugLine(GetWorld(), StartSeg, EndSeg, FColor::Red, true);
 		}
 	}
+	
+	UpdateComponentsPositions();
+	UpdateComponentsData();
 }
 
 void ARailSectionEditor::CreateDefaultComponents()

@@ -42,11 +42,14 @@ struct RAILPLUGIN_API FRailPoint
 	int32 PointIndex = -1;
 	
 	static TMap<int32, FRailPoint> RailPoints;
+	static int32 IdCounter;
 	
 	UPROPERTY(Transient)
 	TMap<ERailNodeConnection, USplineComponent*> Splines;
 	UPROPERTY(BlueprintReadWrite, Transient)
-	TMap<ERailNodeConnection, int32> PointsId;
+	TMap<ERailNodeConnection, int32> ConnectedPointsId;
+	UPROPERTY(BlueprintReadWrite, Transient)
+	int32 MyPointId = -1;
 	UPROPERTY(BlueprintReadWrite, Transient)
 	int32 NextPointId = -1;
 	UPROPERTY(BlueprintReadWrite, Transient)
@@ -62,6 +65,7 @@ struct RAILPLUGIN_API FRailPoint
 	bool DoesConnectionsInclude(const ERailNodeConnection& Connection) const;
 	TArray<ERailNodeConnection> GetConnectionsAsArray(const TArray<ERailNodeConnection>& Filter, bool bFilterAsWhiteList) const;
 	FVector GetLocalPosition() const;
+	void RegisterPoint();
 };
 
 USTRUCT(BlueprintType)
@@ -120,6 +124,11 @@ protected:
 		{ERailNodeConnection::Right, 1},
 		{ERailNodeConnection::Left, -1},
 	};
+	
+	UPROPERTY()
+	TObjectPtr<ARailSection> NextSection;
+	UPROPERTY()
+	TObjectPtr<ARailSection> PreviousSection;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<URailSectionDataAsset> DataAsset;
@@ -190,18 +199,30 @@ protected:
 	virtual void CreateSplineAndAddToPool();
 	virtual void ReturnSplineToPool(USplineComponent* SplineComponent);
 	virtual void ClearCurrentSplineComponents();
-	virtual void CreateSplineComponents();
 	
 	virtual TObjectPtr<USplineMeshComponent> GetNewSplineMeshComponentFromPool();
 	virtual TObjectPtr<USplineMeshComponent> CreateNewSplineMeshComponent();
 	virtual void CreateSplineMeshAndAddToPool();
 	virtual void ReturnSplineMeshToPool(USplineMeshComponent* SplineMeshComponent);
 	virtual void ClearCurrentSplineMeshComponents();
-	virtual void CreateSplineMeshComponents();
+	
+	virtual void CreateSplineComponents();
+	virtual void CreateSplineForModule(int32 ModuleIndex);
 	
 	virtual void BuildMeshForSpline(USplineComponent* Spline);
 	virtual void BuildSplineMeshes();
 	
 	virtual void SetSplinePointValues(FVector StartPos, FVector EndPos, USplineComponent* Spline);
 	virtual void CreateSplinePerConnection(FRailPoint& Point);
+	
+	virtual void RegisterPoints();
+	virtual void BuildPointsIds();
+	virtual void BuildModulePointsId(int32 ModuleIndex);
+	virtual void GetSurroundingIds(FRailPoint& Point);
+	virtual void GetConnectionsIds(FRailPoint& Point);
+	
+public:
+	virtual void GiveNextSection(ARailSection* Section);
+	virtual void GivePreviousSection(ARailSection* Section);
+	virtual void ConnectToNextSection(ARailSection* Section);
 };
